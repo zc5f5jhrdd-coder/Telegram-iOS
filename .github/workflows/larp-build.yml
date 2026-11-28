@@ -67,11 +67,11 @@ jobs:
             build \
             --configurationPath=build-system/appstore-configuration.json \
             --codesigningInformationPath=build-system/fake-codesigning \
-            --configuration=release_arm64 \
+            --configuration=debug_arm64 \
             --buildNumber="$BUILD_NUMBER"
 
           mkdir -p build/artifacts
-          for f in bazel-out/applebin_ios-ios_arm*-opt-ST-*/bin/Telegram/Telegram.ipa; do
+          for f in bazel-out/applebin_ios-ios_arm*-*-ST-*/bin/Telegram/Telegram.ipa; do
             cp "$f" "build/artifacts/Telegram-LARP.ipa"
           done
           ls -la build/artifacts/
