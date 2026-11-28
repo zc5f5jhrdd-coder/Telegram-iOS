@@ -16,10 +16,18 @@ jobs:
           submodules: recursive
           fetch-depth: 0
 
-      - name: Set active Xcode path
+      - name: Set active Xcode path (highest available)
         run: |
-          XCODE_VERSION=$(cat versions.json | python3 -c 'import json,sys;print(json.load(sys.stdin)["xcode"])')
-          sudo xcode-select -s /Applications/Xcode_$XCODE_VERSION.app/Contents/Developer
+          set -eux
+          ls -d /Applications/Xcode*.app || true
+          # Pick the newest Xcode installed on the runner
+          BEST_XCODE=$(ls -d /Applications/Xcode_*.app 2>/dev/null | sort -V | tail -1)
+          if [ -z "$BEST_XCODE" ]; then
+            BEST_XCODE=/Applications/Xcode.app
+          fi
+          echo "Using: $BEST_XCODE"
+          sudo xcode-select -s "$BEST_XCODE/Contents/Developer"
+          xcodebuild -version
 
       - name: Copy source to canonical path
         run: |
