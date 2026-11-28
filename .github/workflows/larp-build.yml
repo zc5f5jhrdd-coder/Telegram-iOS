@@ -16,6 +16,15 @@ jobs:
           submodules: recursive
           fetch-depth: 0
 
+      - name: Cache Bazel output
+        uses: actions/cache@v4
+        with:
+          path: /private/var/tmp/_bazel_containerhost
+          key: bazel-${{ hashFiles('MODULE.bazel', 'WORKSPACE', 'versions.json', 'build_number_offset') }}-${{ github.sha }}
+          restore-keys: |
+            bazel-${{ hashFiles('MODULE.bazel', 'WORKSPACE', 'versions.json', 'build_number_offset') }}-
+            bazel-
+
       - name: Set active Xcode path (highest available)
         run: |
           set -eux

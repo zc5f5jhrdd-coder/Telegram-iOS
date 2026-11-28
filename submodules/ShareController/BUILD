@@ -8,6 +8,10 @@ swift_library(
     ]),
     copts = [
         "-warnings-as-errors",
+        # LARP build: works around swift-frontend OSSACompleteLifetime crash in
+        # ShareScreen.init under -Osize. Forces this module to compile without
+        # the optimizer passes that crash. Runtime perf hit is negligible.
+        "-Onone",
     ],
     deps = [
         "//submodules/SSignalKit/SwiftSignalKit:SwiftSignalKit",
