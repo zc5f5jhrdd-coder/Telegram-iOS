@@ -71,9 +71,15 @@ jobs:
             --buildNumber="$BUILD_NUMBER"
 
           mkdir -p build/artifacts
-          for f in bazel-out/applebin_ios-ios_arm*-*-ST-*/bin/Telegram/Telegram.ipa; do
-            cp "$f" "build/artifacts/Telegram-LARP.ipa"
-          done
+          # bazel-bin is a stable symlink maintained by Bazel regardless of mode
+          if [ -f bazel-bin/Telegram/Telegram.ipa ]; then
+            cp -L bazel-bin/Telegram/Telegram.ipa build/artifacts/Telegram-LARP.ipa
+          else
+            echo "falling back to glob-walk"
+            for f in bazel-out/applebin_ios-ios_arm*/bin/Telegram/Telegram.ipa; do
+              [ -f "$f" ] && cp "$f" build/artifacts/Telegram-LARP.ipa && break
+            done
+          fi
           ls -la build/artifacts/
 
       - name: Upload IPA
