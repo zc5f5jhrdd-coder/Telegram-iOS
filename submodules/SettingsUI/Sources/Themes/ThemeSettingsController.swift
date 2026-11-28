@@ -45,7 +45,8 @@ private final class ThemeSettingsControllerArguments {
     let editTheme: (PresentationCloudTheme) -> Void
     let themeContextAction: (Bool, PresentationThemeReference, ASDisplayNode, ContextGesture?) -> Void
     let colorContextAction: (Bool, PresentationThemeReference, ThemeSettingsColorOption?, ASDisplayNode, ContextGesture?) -> Void
-    
+    let openLarp: () -> Void
+
     init(
         context: AccountContext,
         selectTheme: @escaping (PresentationThemeReference) -> Void,
@@ -66,7 +67,8 @@ private final class ThemeSettingsControllerArguments {
         selectAppIcon: @escaping (PresentationAppIcon) -> Void,
         editTheme: @escaping (PresentationCloudTheme) -> Void,
         themeContextAction: @escaping (Bool, PresentationThemeReference, ASDisplayNode, ContextGesture?) -> Void,
-        colorContextAction: @escaping (Bool, PresentationThemeReference, ThemeSettingsColorOption?, ASDisplayNode, ContextGesture?) -> Void
+        colorContextAction: @escaping (Bool, PresentationThemeReference, ThemeSettingsColorOption?, ASDisplayNode, ContextGesture?) -> Void,
+        openLarp: @escaping () -> Void
     ) {
         self.context = context
         self.selectTheme = selectTheme
@@ -88,6 +90,7 @@ private final class ThemeSettingsControllerArguments {
         self.editTheme = editTheme
         self.themeContextAction = themeContextAction
         self.colorContextAction = colorContextAction
+        self.openLarp = openLarp
     }
 }
 
@@ -98,6 +101,7 @@ private enum ThemeSettingsControllerSection: Int32 {
     case icon
     case powerSaving
     case other
+    case larp
 }
 
 public enum ThemeSettingsEntryTag: ItemListItemTag {
@@ -143,7 +147,8 @@ private enum ThemeSettingsControllerEntry: ItemListNodeEntry {
     case sendWithCmdEnter(PresentationTheme, String, Bool)
     case showNextMediaOnTap(PresentationTheme, String, Bool)
     case showNextMediaOnTapInfo(PresentationTheme, String)
-    
+    case larp(PresentationTheme, String)
+
     var section: ItemListSectionId {
         switch self {
         case .themeListHeader, .chatPreview, .themes, .chatTheme, .wallpaper, .nameColor:
@@ -158,6 +163,8 @@ private enum ThemeSettingsControllerEntry: ItemListNodeEntry {
                 return ThemeSettingsControllerSection.message.rawValue
             case .otherHeader, .sendWithCmdEnter, .showNextMediaOnTap, .showNextMediaOnTapInfo:
                 return ThemeSettingsControllerSection.other.rawValue
+            case .larp:
+                return ThemeSettingsControllerSection.larp.rawValue
         }
     }
     
@@ -201,6 +208,8 @@ private enum ThemeSettingsControllerEntry: ItemListNodeEntry {
             return 17
         case .showNextMediaOnTapInfo:
             return 18
+        case .larp:
+            return 19
         }
     }
     
@@ -320,9 +329,15 @@ private enum ThemeSettingsControllerEntry: ItemListNodeEntry {
                 } else {
                     return false
                 }
+            case let .larp(lhsTheme, lhsText):
+                if case let .larp(rhsTheme, rhsText) = rhs, lhsTheme === rhsTheme, lhsText == rhsText {
+                    return true
+                } else {
+                    return false
+                }
         }
     }
-    
+
     static func <(lhs: ThemeSettingsControllerEntry, rhs: ThemeSettingsControllerEntry) -> Bool {
         return lhs.stableId < rhs.stableId
     }
@@ -410,6 +425,10 @@ private enum ThemeSettingsControllerEntry: ItemListNodeEntry {
                 }, tag: ThemeSettingsEntryTag.tapForNextMedia)
             case let .showNextMediaOnTapInfo(_, text):
                 return ItemListTextItem(presentationData: presentationData, text: .plain(text), sectionId: self.section)
+            case let .larp(_, text):
+                return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: text, label: "", sectionId: self.section, style: .blocks, action: {
+                    arguments.openLarp()
+                })
         }
     }
 }
@@ -517,7 +536,9 @@ private func themeSettingsControllerEntries(
     }
     entries.append(.showNextMediaOnTap(presentationData.theme, strings.Appearance_ShowNextMediaOnTap, mediaSettings.showNextMediaOnTap))
     entries.append(.showNextMediaOnTapInfo(presentationData.theme, strings.Appearance_ShowNextMediaOnTapInfo))
-    
+
+    entries.append(.larp(presentationData.theme, "LARP"))
+
     return entries
 }
 
@@ -1119,6 +1140,8 @@ public func themeSettingsController(context: AccountContext, focusOnItemTag: The
             let contextController = makeContextController(presentationData: presentationData, source: .controller(ContextControllerContentSourceImpl(controller: themeController, sourceNode: node)), items: .single(ContextController.Items(content: .list(items))), gesture: gesture)
             presentInGlobalOverlayImpl?(contextController, nil)
         })
+    }, openLarp: {
+        pushControllerImpl?(larpSettingsController(context: context))
     })
 
     let previousBubbleMode = Atomic<Bool?>(value: nil)
